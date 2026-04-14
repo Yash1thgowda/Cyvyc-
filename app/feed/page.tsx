@@ -16,14 +16,14 @@ interface Issue {
   };
   likes: { count: number }[];
   comments: { count: number }[];
-  
+
   // Backwards compatibility if join fails
-  upvotes?: number; 
+  upvotes?: number;
 }
 
 export default function CivicSocialFeed() {
   const router = useRouter();
-  
+
   const [issues, setIssues] = useState<Issue[]>([]);
   const [loading, setLoading] = useState(true);
   const [userId, setUserId] = useState<string | null>(null);
@@ -49,7 +49,7 @@ export default function CivicSocialFeed() {
       .from('issues')
       .select('*, profiles(username, avatar_url), likes(count), comments(count)')
       .order('created_at', { ascending: false });
-      
+
     if (error) {
       console.error('Error fetching issues:', error.message);
     } else {
@@ -59,17 +59,17 @@ export default function CivicSocialFeed() {
   };
 
   const handleLike = async (id: any) => {
-     alert("Like feature implementation coming soon!");
+    alert("Like feature implementation coming soon!");
   };
 
   return (
     <div className="min-h-screen bg-slate-50 font-sans pb-24 md:pb-8">
       {/* Feed Layout */}
       <main className="max-w-xl mx-auto w-full pt-6 px-0 sm:px-4 flex flex-col gap-6">
-        
+
         {/* Mobile Header */}
         <div className="md:hidden px-4 mb-2 flex items-center justify-between">
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">Civic<span className="text-blue-600">Post</span></h1>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Civic<span className="text-blue-600">Post</span></h1>
         </div>
 
         {loading ? (
@@ -94,7 +94,7 @@ export default function CivicSocialFeed() {
 
             return (
               <article key={issue.id} className="bg-white border-y sm:border sm:rounded-[24px] border-slate-200 shadow-sm overflow-hidden flex flex-col">
-                
+
                 {/* Header: User Info */}
                 <div className="flex items-center justify-between p-4 px-5">
                   <div className="flex items-center gap-3 cursor-pointer">
@@ -103,7 +103,7 @@ export default function CivicSocialFeed() {
                         {avatarUrl ? (
                           <img src={avatarUrl} alt={username} className="w-full h-full object-cover" />
                         ) : (
-                          <span className="font-bold text-slate-800 text-sm uppercase">{username.substring(0,2)}</span>
+                          <span className="font-bold text-slate-800 text-sm uppercase">{username.substring(0, 2)}</span>
                         )}
                       </div>
                     </div>
@@ -140,10 +140,10 @@ export default function CivicSocialFeed() {
                       <svg className="w-7 h-7 text-slate-800 group-hover:text-amber-500 transition-colors active:scale-95" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" /></svg>
                     </button>
                   </div>
-                  
+
                   {/* Save Button (Optional IG standard) */}
                   <button className="group">
-                     <svg className="w-7 h-7 text-slate-800 group-hover:text-slate-500 transition-colors active:scale-95" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinelinejoin="round" strokeWidth={2} d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" /></svg>
+                    <svg className="w-7 h-7 text-slate-800 group-hover:text-slate-500 transition-colors active:scale-95" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" /></svg>
                   </button>
                 </div>
 
@@ -153,7 +153,7 @@ export default function CivicSocialFeed() {
                     {issue.created_at ? new Date(issue.created_at).toLocaleDateString(undefined, { month: 'long', day: 'numeric' }) : 'TODAY'}
                   </span>
                 </div>
-                
+
               </article>
             );
           })
