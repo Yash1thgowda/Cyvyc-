@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '../../lib/supabase';
+import { containsProhibitedWords } from '../../lib/contentFilter';
 import dynamic from 'next/dynamic';
 
 const DraggableMap = dynamic(() => import('../../components/DraggableMap'), {
@@ -71,8 +72,13 @@ export default function CreatePost() {
     e.preventDefault();
     setErrorMsg('');
 
-    if (!content.trim()) {
-      setErrorMsg('Please describe the issue.');
+    if (content.trim().length < 10) {
+      setErrorMsg('Post must be at least 10 characters long to ensure relevance.');
+      return;
+    }
+
+    if (containsProhibitedWords(content)) {
+      setErrorMsg('Your post contains inappropriate language and cannot be published.');
       return;
     }
 

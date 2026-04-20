@@ -1,8 +1,48 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '../../lib/supabase';
+import { motion } from 'framer-motion';
+
+const FloatingBackground = () => {
+  const emojis = ['🏛️', '🏗️', '🛣️', '🌳', '🚦', '🚧', '🏥', '🚌', '🏙️'];
+  
+  // Prevent hydration mismatch by rendering only after mount
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  if (!mounted) return null;
+
+  return (
+    <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden blur-[4px] opacity-30 select-none">
+      {[...Array(15)].map((_, i) => {
+        const emoji = emojis[i % emojis.length];
+        const initialX = Math.random() * 100;
+        const initialY = Math.random() * 100;
+        return (
+          <motion.div
+            key={i}
+            className="absolute text-5xl md:text-7xl drop-shadow-xl opacity-80"
+            initial={{ left: `${initialX}vw`, top: `${initialY}vh`, rotate: 0 }}
+            animate={{ 
+              top: [`${initialY}vh`, `${initialY - 30}vh`, `${initialY + 20}vh`],
+              rotate: [0, 90, 180, 270, 360],
+              left: [`${initialX}vw`, `${initialX + 10}vw`, `${initialX - 10}vw`]
+            }}
+            transition={{
+              duration: 40 + Math.random() * 30,
+              repeat: Infinity,
+              ease: "linear",
+              repeatType: "reverse"
+            }}
+          >
+            {emoji}
+          </motion.div>
+        );
+      })}
+    </div>
+  );
+};
 
 export default function LoginPage() {
   const [isLoginMode, setIsLoginMode] = useState(true);
@@ -67,16 +107,18 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 font-sans p-4 relative overflow-hidden">
-      {/* Background glow decoration */}
-      <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden bg-gradient-to-br from-blue-50 via-white to-teal-50">
-        <div 
-          className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] rounded-full bg-blue-300/20 blur-[100px] mix-blend-multiply" 
-        />
-      </div>
+      
+      {/* Background Physics Layer */}
+      <FloatingBackground />
 
-      <div className="relative z-10 w-full max-w-md bg-white p-8 sm:p-10 rounded-[2rem] shadow-2xl border border-white/20">
-        <div className="w-20 h-20 bg-blue-50 rounded-full flex items-center justify-center mx-auto mb-6 shadow-inner">
-          <svg className="w-10 h-10 text-blue-600" fill="currentColor" viewBox="0 0 20 20">
+      <motion.div 
+        initial={{ opacity: 0, y: 30, scale: 0.95 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+        className="relative z-10 w-full max-w-md bg-white/80 backdrop-blur-2xl p-8 sm:p-10 rounded-[2rem] shadow-2xl border border-white"
+      >
+        <div className="w-20 h-20 bg-blue-50/80 rounded-full flex items-center justify-center mx-auto mb-6 shadow-inner ring-1 ring-blue-100">
+          <svg className="w-10 h-10 text-blue-600 drop-shadow-sm" fill="currentColor" viewBox="0 0 20 20">
             <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm-1-11a1 1 0 112 0v2h2a1 1 0 110 2h-2v2a1 1 0 11-2 0v-2H7a1 1 0 110-2h2V7z" clipRule="evenodd" />
           </svg>
         </div>
@@ -90,88 +132,91 @@ export default function LoginPage() {
               ? 'Secure access for municipal officials.' 
               : (isLoginMode ? 'Log in to your CivicPost account.' : 'Join CivicPost and make a difference.')}
           </p>
-          <div className="w-12 h-1 bg-blue-500 mx-auto rounded-full mt-4" />
+          <div className="w-12 h-1 bg-blue-500 mx-auto rounded-full mt-4 shadow-sm" />
         </div>
 
         <form onSubmit={handleAuthAction} className="space-y-5">
           <div>
-            <label className="block text-sm font-semibold text-slate-700 mb-1.5 ml-1">Email</label>
+            <label className="block text-sm font-bold text-slate-700 mb-1.5 ml-1">Email</label>
             <input
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-200 px-4 py-3.5 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition-all font-medium text-slate-900 placeholder-slate-400"
+              className="w-full bg-white/90 border border-slate-200 px-4 py-3.5 rounded-2xl focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition-all font-medium text-slate-900 placeholder-slate-400 shadow-sm"
               placeholder="you@example.com"
               required
             />
           </div>
           <div>
-            <label className="block text-sm font-semibold text-slate-700 mb-1.5 ml-1">Password</label>
+            <label className="block text-sm font-bold text-slate-700 mb-1.5 ml-1">Password</label>
             <input
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-200 px-4 py-3.5 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition-all font-medium text-slate-900 placeholder-slate-400"
+              className="w-full bg-white/90 border border-slate-200 px-4 py-3.5 rounded-2xl focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition-all font-medium text-slate-900 placeholder-slate-400 shadow-sm"
               placeholder="••••••••"
               required
             />
           </div>
 
           {errorMsg && (
-            <div className="text-red-600 text-sm font-semibold text-center bg-red-50 p-3 rounded-xl border border-red-200 mt-2">
+            <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="text-red-600 text-sm font-bold text-center bg-red-50 p-3 rounded-2xl border border-red-200 mt-2 shadow-sm">
               {errorMsg}
-            </div>
+            </motion.div>
           )}
 
-          <button
+          <motion.button
+            whileTap={{ scale: 0.95 }}
             type="submit"
             disabled={isLoading}
-            className="w-full py-4 px-6 mt-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-lg rounded-2xl shadow-[0_8px_20px_-6px_rgba(37,99,235,0.5)] hover:shadow-[0_12px_25px_-6px_rgba(37,99,235,0.6)] transition-all transform hover:-translate-y-0.5 active:scale-95 disabled:opacity-70 disabled:hover:translate-y-0 disabled:active:scale-100 flex justify-center items-center gap-2"
+            className="w-full py-4 px-6 mt-2 bg-gradient-to-tr from-blue-600 to-indigo-500 hover:from-blue-700 hover:to-indigo-600 text-white font-extrabold text-lg rounded-2xl shadow-lg transition-colors flex justify-center items-center gap-2 will-change-transform disabled:opacity-70 disabled:pointer-events-none"
           >
             {isLoading ? (
               <><svg className="animate-spin h-5 w-5 text-white" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> Please wait...</>
             ) : (
               isAuthorityMode ? 'Authority Login' : (isLoginMode ? 'Log In' : 'Sign Up')
             )}
-          </button>
+          </motion.button>
         </form>
 
         {isAuthorityMode && (
-          <div className="mt-5 text-center">
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mt-5 text-center">
              <p className="text-[13px] text-slate-400 font-medium leading-relaxed">
                Authority accounts are provisioned by city administrators.<br />Contact support for credentials.
              </p>
-          </div>
+          </motion.div>
         )}
 
-        <div className="mt-8 text-center border-t border-slate-100 pt-6 flex flex-col gap-4">
+        <div className="mt-8 text-center border-t border-slate-100/50 pt-6 flex flex-col gap-4">
           {!isAuthorityMode && (
-            <button
+            <motion.button
+              whileTap={{ scale: 0.97 }}
               type="button"
               onClick={() => {
                 setIsLoginMode(!isLoginMode);
                 setErrorMsg('');
               }}
-              className="text-slate-600 font-semibold hover:text-blue-600 transition-colors"
+              className="text-slate-600 font-bold hover:text-blue-600 transition-colors"
             >
               {isLoginMode 
                 ? "Don't have an account? Sign Up" 
                 : "Already have an account? Log In"}
-            </button>
+            </motion.button>
           )}
           
-          <button
+          <motion.button
+            whileTap={{ scale: 0.97 }}
             type="button"
             onClick={() => {
               setIsAuthorityMode(!isAuthorityMode);
               setErrorMsg('');
             }}
-            className="text-slate-400 font-medium text-sm hover:text-amber-600 hover:underline transition-colors"
+            className="text-slate-400 font-bold text-sm hover:text-amber-600 transition-colors"
           >
             {isAuthorityMode ? "Back to Citizen Login" : "Authority Login"}
-          </button>
+          </motion.button>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 }

@@ -34,8 +34,8 @@ export default function BottomNav() {
         <button onClick={() => router.push('/')} className={`p-2 transition-transform active:scale-90 ${pathname === '/' ? 'text-slate-900' : 'text-slate-500 hover:text-slate-900'}`}>
           <svg className="w-7 h-7" fill={pathname === '/' ? 'currentColor' : 'none'} stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={pathname === '/' ? 0 : 2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
         </button>
-        <button onClick={() => alert('Search feature coming soon')} className="p-2 text-slate-500 hover:text-slate-900 transition-transform active:scale-90">
-          <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+        <button onClick={() => router.push('/search')} className={`p-2 transition-transform active:scale-90 ${pathname === '/search' ? 'text-slate-900' : 'text-slate-500 hover:text-slate-900'}`}>
+          <svg className="w-7 h-7" fill={pathname === '/search' ? 'currentColor' : 'none'} stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={pathname === '/search' ? 0 : 2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
         </button>
         <button onClick={() => router.push('/create')} className="p-2 text-slate-500 hover:text-slate-900 transition-transform active:scale-90">
           <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4"/></svg>
@@ -59,8 +59,8 @@ export default function BottomNav() {
             <svg className="w-7 h-7 shrink-0" fill={pathname === '/' ? 'currentColor' : 'none'} stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={pathname === '/' ? 0 : 2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
             <span className="hidden xl:inline text-lg">Home</span>
           </button>
-          <button onClick={() => alert('Search feature coming soon')} className="group flex items-center gap-4 xl:px-4 py-3 rounded-full hover:bg-slate-100 transition-colors w-full justify-center xl:justify-start font-medium text-slate-700">
-            <svg className="w-7 h-7 shrink-0 group-hover:scale-105 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+          <button onClick={() => router.push('/search')} className={`group flex items-center gap-4 xl:px-4 py-3 rounded-full hover:bg-slate-100 transition-colors w-full justify-center xl:justify-start ${pathname === '/search' ? 'font-bold' : 'font-medium text-slate-700'}`}>
+            <svg className="w-7 h-7 shrink-0 group-hover:scale-105 transition-transform" fill={pathname === '/search' ? 'currentColor' : 'none'} stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={pathname === '/search' ? 0 : 2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
             <span className="hidden xl:inline text-lg">Search</span>
           </button>
           <button onClick={() => router.push('/create')} className="group flex items-center gap-4 xl:px-4 py-3 rounded-full hover:bg-slate-100 transition-colors w-full justify-center xl:justify-start font-medium text-slate-700">

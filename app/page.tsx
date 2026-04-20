@@ -4,16 +4,19 @@ import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '../lib/supabase';
 import VerifiedBadge from '../components/VerifiedBadge';
-import { Heart, MessageCircle } from 'lucide-react';
+import { Heart, MessageCircle, Flag } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
 
 interface Post {
   id: string;
+  status?: 'pending' | 'in_progress' | 'resolved';
   content: string;
   created_at: string;
   user_id: string;
   lat?: number;
   lng?: number;
   image_url?: string;
+  reports_count?: number;
   profiles: {
     username: string;
     avatar_url: string;
@@ -21,6 +24,14 @@ interface Post {
   };
   likes?: { user_id: string }[];
 }
+
+const getStatusBadge = (status?: string) => {
+  switch(status) {
+    case 'resolved': return <span className="bg-green-100 text-green-700 text-[11px] font-bold px-2.5 py-0.5 rounded-full uppercase whitespace-nowrap">Resolved</span>;
+    case 'in_progress': return <span className="bg-blue-100 text-blue-700 text-[11px] font-bold px-2.5 py-0.5 rounded-full uppercase whitespace-nowrap">In Progress</span>;
+    default: return <span className="bg-amber-100 text-amber-700 text-[11px] font-bold px-2.5 py-0.5 rounded-full uppercase whitespace-nowrap">Pending</span>;
+  }
+};
 
 export default function CivicSocialFeed() {
   const router = useRouter();
@@ -38,6 +49,7 @@ export default function CivicSocialFeed() {
       const { data: fetchedPosts, error: postsError } = await supabase
         .from('posts')
         .select('*, profiles!posts_user_id_fkey(username, avatar_url, role)')
+        .or('reports_count.lt.5,reports_count.is.null')
         .order('created_at', { ascending: false });
 
       if (postsError) {
@@ -143,8 +155,42 @@ export default function CivicSocialFeed() {
     }
   };
 
+  const handleReport = async (postId: string) => {
+    if (!userId) {
+      alert('You must log in to report a post.');
+      router.push('/login');
+      return;
+    }
+
+    const post = posts.find((p) => p.id === postId);
+    if (!post) return;
+
+    alert('Thank you, this post has been flagged for moderation review.');
+
+    // Fetch current count to modify
+    const currentCount = post.reports_count || 0;
+    const newCount = currentCount + 1;
+
+    // Optimistically hide if threshold reached
+    if (newCount >= 5) {
+      setPosts((prev) => prev.filter(p => p.id !== postId));
+    }
+
+    const { error } = await supabase
+      .from('posts')
+      .update({ reports_count: newCount })
+      .eq('id', postId);
+
+    if (error) console.error('Failed to submit report:', error);
+  };
+
   return (
-    <div className="min-h-screen bg-slate-50 font-sans pb-24 md:pb-8">
+    <motion.div 
+      initial={{ opacity: 0, y: 15 }} 
+      animate={{ opacity: 1, y: 0 }} 
+      transition={{ duration: 0.4 }}
+      className="min-h-screen bg-slate-50 font-sans pb-24 md:pb-8"
+    >
       {userRole === 'authority' && (
         <div className="w-full bg-slate-900 text-slate-100 py-2 text-center text-xs font-bold tracking-wide shadow-md z-50 relative">
           🛡️ Browsing Public Feed as Verified Authority
@@ -204,7 +250,16 @@ export default function CivicSocialFeed() {
             <p className="text-slate-500 font-medium max-w-sm leading-relaxed">Your feed is currently empty. Be the first to report an issue in your community!</p>
           </div>
         ) : (
-          posts.map((post) => {
+          <motion.div 
+             initial="hidden"
+             animate="show"
+             variants={{
+                hidden: { opacity: 0 },
+                show: { opacity: 1, transition: { staggerChildren: 0.1 } }
+             }}
+             className="flex flex-col gap-6 w-full"
+          >
+            {posts.map((post) => {
             const likesCount = post.likes?.length || 0;
             const hasLiked = post.likes?.some(l => l.user_id === userId) || false;
             const commentsCount = 0;
@@ -212,7 +267,14 @@ export default function CivicSocialFeed() {
             const avatarUrl = post.profiles?.avatar_url || null;
 
             return (
-              <article key={post.id} className="bg-white border-y sm:border sm:rounded-[24px] border-slate-200 shadow-sm overflow-hidden flex flex-col">
+              <motion.article 
+                variants={{
+                  hidden: { opacity: 0, y: 30 },
+                  show: { opacity: 1, y: 0, transition: { type: "spring", stiffness: 300, damping: 25 } }
+                }}
+                key={post.id} 
+                className="bg-white border-y sm:border sm:rounded-[24px] border-slate-200 shadow-sm overflow-hidden flex flex-col"
+              >
 
                 {/* Header: User Info */}
                 <div className="flex items-center justify-between p-4 px-5">
@@ -243,6 +305,7 @@ export default function CivicSocialFeed() {
                       </span>
                     </div>
                   </div>
+                  {getStatusBadge(post.status)}
                 </div>
 
                 {/* Body: Content */}
@@ -258,6 +321,13 @@ export default function CivicSocialFeed() {
                   )}
                 </div>
 
+                {post.status === 'resolved' && (
+                  <div className="mx-5 mb-3 bg-green-50 border border-green-200 text-green-800 p-3 rounded-xl text-sm font-semibold flex items-center gap-2 shadow-sm">
+                    <svg className="w-5 h-5 text-green-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" /></svg>
+                    This community issue has been officially resolved. Thank you!
+                  </div>
+                )}
+
                 {/* Action Bar */}
                 <div className="px-5 py-3 border-t border-slate-50 flex items-center justify-between">
                   <div className="flex items-center gap-5">
@@ -271,6 +341,10 @@ export default function CivicSocialFeed() {
                       <MessageCircle className="w-7 h-7 text-slate-800 group-hover:text-blue-500 transition-colors active:scale-95 transform -scale-x-100" strokeWidth={2} />
                       {commentsCount > 0 && <span className="font-bold text-sm text-slate-800">{commentsCount}</span>}
                     </button>
+                    {/* Report Button */}
+                    <button onClick={() => handleReport(post.id)} className="flex items-center gap-1.5 group text-slate-300 hover:text-amber-500 transition-colors ml-4 pt-1" title="Report Post">
+                      <Flag className="w-5 h-5 active:scale-95" strokeWidth={2.5} />
+                    </button>
                   </div>
                 </div>
 
@@ -281,11 +355,12 @@ export default function CivicSocialFeed() {
                   </span>
                 </div>
 
-              </article>
+              </motion.article>
             );
-          })
+          })}
+          </motion.div>
         )}
       </main>
-    </div>
+    </motion.div>
   );
 }

@@ -8,6 +8,7 @@ import { Heart } from 'lucide-react';
 
 interface PostData {
   id: string;
+  status?: 'pending' | 'in_progress' | 'resolved';
   content: string;
   image_url?: string;
   created_at: string;
@@ -33,6 +34,14 @@ interface CommentData {
   };
 }
 
+const getStatusBadge = (status?: string) => {
+  switch(status) {
+    case 'resolved': return <span className="bg-green-100 text-green-700 text-[11px] font-bold px-2.5 py-0.5 rounded-full uppercase whitespace-nowrap ml-auto">Resolved</span>;
+    case 'in_progress': return <span className="bg-blue-100 text-blue-700 text-[11px] font-bold px-2.5 py-0.5 rounded-full uppercase whitespace-nowrap ml-auto">In Progress</span>;
+    default: return <span className="bg-amber-100 text-amber-700 text-[11px] font-bold px-2.5 py-0.5 rounded-full uppercase whitespace-nowrap ml-auto">Pending</span>;
+  }
+};
+
 export default function PostDetailView() {
   const { id } = useParams();
   const router = useRouter();
@@ -57,6 +66,8 @@ export default function PostDetailView() {
           .single();
         if (userProfile) {
            setCurrentUser({ id: user.id, ...userProfile });
+        } else {
+           setCurrentUser({ id: user.id }); // Fallback
         }
       }
 
@@ -124,6 +135,23 @@ export default function PostDetailView() {
     } else {
       const { error } = await supabase.from('likes').insert({ post_id: postId, user_id: user.id });
       if (error) console.error('Like Error Details:', error);
+    }
+  };
+
+  const handleStatusChange = async (newStatus: string) => {
+    if (!post || currentUser?.role !== 'authority') return;
+
+    // Optimistically update UI
+    setPost(prev => prev ? { ...prev, status: newStatus as any } : null);
+
+    const { error } = await supabase
+      .from('posts')
+      .update({ status: newStatus })
+      .eq('id', post.id);
+
+    if (error) {
+       console.error('Failed to update status:', error);
+       alert('Status update failed.');
     }
   };
 
@@ -222,6 +250,7 @@ export default function PostDetailView() {
                       Geo-Tagged
                    </span>
                  )}
+                 {getStatusBadge(post.status)}
                </div>
              </div>
            </div>
@@ -236,6 +265,45 @@ export default function PostDetailView() {
              </div>
            )}
         </div>
+
+        {/* Authority Management Panel */}
+        {currentUser?.role === 'authority' && (
+           <div className="px-6 pb-4">
+              <div className="bg-slate-50 border border-slate-200 p-4 rounded-xl shadow-sm">
+                 <h4 className="text-sm font-bold text-slate-800 mb-3 tracking-tight">Management Panel</h4>
+                 <div className="flex items-center gap-3">
+                    <button 
+                      onClick={() => handleStatusChange('pending')}
+                      className={`flex-1 py-2 px-3 text-xs md:text-sm font-bold rounded-lg border transition-colors ${post.status === 'pending' || !post.status ? 'bg-amber-100 border-amber-300 text-amber-800' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100'}`}
+                    >
+                      Mark Pending
+                    </button>
+                    <button 
+                      onClick={() => handleStatusChange('in_progress')}
+                      className={`flex-1 py-2 px-3 text-xs md:text-sm font-bold rounded-lg border transition-colors ${post.status === 'in_progress' ? 'bg-blue-100 border-blue-300 text-blue-800' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100'}`}
+                    >
+                      Mark In-Progress
+                    </button>
+                    <button 
+                      onClick={() => handleStatusChange('resolved')}
+                      className={`flex-1 py-2 px-3 text-xs md:text-sm font-bold rounded-lg border transition-colors ${post.status === 'resolved' ? 'bg-green-100 border-green-300 text-green-800' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100'}`}
+                    >
+                      Mark Resolved
+                    </button>
+                 </div>
+              </div>
+           </div>
+        )}
+        
+        {/* Thank You Message */}
+        {post.status === 'resolved' && (
+           <div className="px-6 pb-4">
+              <div className="bg-green-50 border border-green-200 text-green-800 p-3 rounded-xl text-sm font-semibold flex items-center gap-2 shadow-sm">
+                <svg className="w-5 h-5 text-green-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" /></svg>
+                This community issue has been officially resolved. Thank you!
+              </div>
+           </div>
+        )}
 
         <div className="px-6 py-4 border-y border-slate-100 flex items-center gap-6">
            <button onClick={handleLikeToggle} className="flex items-center gap-2 group flex-1 justify-center py-2 rounded-xl hover:bg-slate-50 transition-colors">
