@@ -1,284 +1,290 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '../lib/supabase';
+import VerifiedBadge from '../components/VerifiedBadge';
 
-const DUMMY_ISSUES = [
-  {
-    id: 1,
-    title: 'Potholes on Main Street',
-    location: 'Downtown District',
-    description: 'Multiple deep potholes causing traffic slowdowns and potential vehicle damage near the central intersection.',
-    upvotes: 342,
-    image: 'https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&q=80&w=600'
-  },
-  {
-    id: 2,
-    title: 'Broken Streetlights',
-    location: 'Oakwood Neighborhood',
-    description: 'Streetlights have been completely out for two weeks, reducing visibility and safety for pedestrians at night.',
-    upvotes: 218,
-    image: 'https://images.unsplash.com/photo-1582216508930-1b2ad157ecdb?auto=format&fit=crop&q=80&w=600'
-  },
-  {
-    id: 3,
-    title: 'Illegal Dumping',
-    location: 'Riverside Park',
-    description: 'Large amount of construction debris abandoned near the East entrance of the park.',
-    upvotes: 156,
-    image: 'https://images.unsplash.com/photo-1532996122724-e3c354a0b15b?auto=format&fit=crop&q=80&w=600'
-  }
-];
+interface Post {
+  id: string;
+  content: string;
+  created_at: string;
+  user_id: string;
+  lat?: number;
+  lng?: number;
+  image_url?: string;
+  profiles: {
+    username: string;
+    avatar_url: string;
+    role?: string;
+  };
+  likes?: { user_id: string }[];
+}
 
-export default function AuthWallPage() {
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
-  const [authError, setAuthError] = useState('');
+export default function CivicSocialFeed() {
   const router = useRouter();
 
-  const handleAuthAction = () => {
-    setIsModalOpen(true);
-  };
+  const [posts, setPosts] = useState<Post[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [userId, setUserId] = useState<string | null>(null);
+  const [userRole, setUserRole] = useState<string | null>(null);
 
-  const handleCitizenLogin = async () => {
-    setAuthError('');
-    if (!email || !password) return setAuthError("Please enter email and password.");
-    setIsLoading(true);
-    
-    // Attempt Sign In first
-    const { error: signInError } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
-    
-    if (signInError) {
-      // If Sign In fails, attempt Sign Up
-      const { error: signUpError } = await supabase.auth.signUp({
-        email,
-        password,
-      });
-      
-      setIsLoading(false);
-      
-      if (signUpError) {
-        setAuthError(signUpError.message);
-      } else {
-        router.push('/feed');
+  useEffect(() => {
+    let isMounted = true;
+
+    const fetchInitialData = async () => {
+      // 1. MUST fetch ALL posts immediately
+      const { data: fetchedPosts, error: postsError } = await supabase
+        .from('posts')
+        .select('*, profiles!posts_user_id_fkey(username, avatar_url, role)')
+        .order('created_at', { ascending: false });
+
+      if (postsError) {
+        console.error('Error fetching posts:', postsError.message);
+      } else if (isMounted && fetchedPosts) {
+        // Fetch likes robustly via second pass to avoid schema cache panic
+        const postIds = fetchedPosts.map(p => p.id);
+        const { data: likesData } = postIds.length > 0 
+           ? await supabase.from('likes').select('*').in('post_id', postIds)
+           : { data: [] };
+
+        const stitchedPosts = fetchedPosts.map(post => ({
+          ...post,
+          likes: likesData ? likesData.filter(l => l.post_id === post.id).map(l => ({ user_id: l.user_id })) : []
+        }));
+        
+        setPosts(stitchedPosts as any as Post[]);
       }
-    } else {
-      setIsLoading(false);
-      router.push('/feed');
+
+      // Stop loading spinner once we have the initial payload
+      if (isMounted) setLoading(false);
+
+      // 2. Resolve identity and strict Role Checking
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (isMounted && !authError && user) {
+        setUserId(user.id);
+        
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('role')
+          .eq('id', user.id)
+          .single();
+          
+        if (profile && isMounted) {
+          setUserRole(profile.role);
+        }
+      }
+    };
+
+    fetchInitialData();
+
+    // 3. Keep Realtime Sub active but non-blocking
+    const channel = supabase
+      .channel('public:posts')
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'posts' },
+        async (payload) => {
+          const { data: newPost } = await supabase
+            .from('posts')
+            .select('*, profiles(username, avatar_url, role)')
+            .eq('id', payload.new.id)
+            .single();
+            
+          if (newPost && isMounted) {
+            setPosts((prev) => [{ ...newPost, likes: [] } as any as Post, ...prev]);
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      isMounted = false;
+      supabase.removeChannel(channel);
+    };
+  }, []);
+
+  const handleLikeToggle = async (postId: string) => {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+      alert('Login to upvote!');
+      return;
     }
-  };
 
-  const handleAuthorityLogin = async () => {
-    setAuthError('');
-    if (!email || !password) return setAuthError("Please enter email and password.");
-    setIsLoading(true);
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
-    setIsLoading(false);
+    const targetPost = posts.find((p) => p.id === postId);
+    if (!targetPost) return;
 
-    if (error) {
-      setAuthError(`Login Error: ${error.message}`);
+    const hasLiked = targetPost.likes?.some((l) => l.user_id === user.id) || false;
+
+    // Optimistic UI update
+    setPosts((prevPosts) =>
+      prevPosts.map((post) => {
+        if (post.id === postId) {
+          let newLikes = post.likes ? [...post.likes] : [];
+          if (hasLiked) {
+            newLikes = newLikes.filter((l) => l.user_id !== user.id);
+          } else {
+            newLikes.push({ user_id: user.id });
+          }
+          return { ...post, likes: newLikes };
+        }
+        return post;
+      })
+    );
+
+    // Database resolution
+    if (hasLiked) {
+      const { error } = await supabase.from('likes').delete().match({ post_id: postId, user_id: user.id });
+      if (error) console.error('Like Error Details:', error);
     } else {
-      router.push('/admin');
+      const { error } = await supabase.from('likes').insert({ post_id: postId, user_id: user.id });
+      if (error) console.error('Like Error Details:', error);
     }
   };
 
   return (
-    <main className="relative min-h-screen bg-slate-50 font-sans overflow-x-hidden">
-      {/* Animated Glowing Background */}
-      <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden bg-gradient-to-br from-blue-50 via-white to-teal-50">
-        <div 
-          className="absolute top-[-20%] left-[-10%] w-[60%] h-[60%] rounded-full bg-blue-300/20 blur-[100px] mix-blend-multiply animate-pulse" 
-          style={{ animationDuration: '7s' }} 
-        />
-        <div 
-          className="absolute bottom-[-20%] right-[-10%] w-[60%] h-[60%] rounded-full bg-teal-300/20 blur-[100px] mix-blend-multiply animate-pulse" 
-          style={{ animationDuration: '10s' }} 
-        />
-      </div>
-
-      <div className="relative z-10 flex flex-col items-center pt-16 pb-32 px-4 sm:px-6 lg:px-8">
-        {/* Header */}
-        <div className="text-center mb-12 max-w-2xl">
-          <h1 className="text-5xl font-extrabold text-slate-900 tracking-tight mb-4 drop-shadow-sm">
-            Civic<span className="text-blue-600">Post</span>
-          </h1>
-          <p className="text-lg text-slate-600 font-medium">
-            Empowering citizens to report, track, and resolve local issues together.
-          </p>
-        </div>
-
-        {/* Read-Only Feed */}
-        <div className="w-full max-w-3xl space-y-8">
-          <div className="flex items-center justify-between px-2 cursor-default">
-            <h2 className="text-2xl font-bold text-slate-800 flex items-center gap-2">
-              <span className="text-amber-500 text-3xl leading-none">&starf;</span> Top Rated Issues
-            </h2>
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500 bg-white px-3 py-1.5 rounded-full shadow-sm border border-slate-100">
-              Live Feed
-            </span>
-          </div>
-
-          {DUMMY_ISSUES.map((issue) => (
-            <div 
-              key={issue.id} 
-              className="group bg-white/70 backdrop-blur-md border border-white/50 rounded-3xl overflow-hidden shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:shadow-[0_20px_40px_rgb(0,0,0,0.08)] transition-all duration-300 transform hover:-translate-y-1"
-            >
-              <div className="flex flex-col sm:flex-row">
-                {/* Image Section */}
-                <div className="sm:w-2/5 h-60 sm:h-auto overflow-hidden relative">
-                  <div className="absolute inset-0 bg-slate-200 animate-pulse" />
-                  <img 
-                    src={issue.image} 
-                    alt={issue.title} 
-                    className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" 
-                  />
-                </div>
-                
-                {/* Content Section */}
-                <div className="p-6 sm:p-8 sm:w-3/5 flex flex-col justify-between bg-gradient-to-br from-white/90 to-white/50">
-                  <div>
-                    <div className="flex items-center gap-1.5 text-blue-600 text-sm font-bold mb-3 uppercase tracking-wide">
-                      <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                        <path fillRule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clipRule="evenodd" />
-                      </svg>
-                      {issue.location}
-                    </div>
-                    <h3 className="text-2xl font-bold text-slate-900 mb-2 leading-tight">
-                      {issue.title}
-                    </h3>
-                    <p className="text-slate-600 leading-relaxed line-clamp-3">
-                      {issue.description}
-                    </p>
-                  </div>
-                  
-                  {/* Action Section */}
-                  <div className="mt-8 flex items-center justify-between border-t border-slate-100 pt-4">
-                    <button 
-                      onClick={handleAuthAction}
-                      className="group/btn inline-flex items-center gap-2 px-5 py-2.5 rounded-full border-2 border-slate-100 bg-white text-slate-700 font-semibold transition-all hover:border-blue-200 hover:text-blue-600 shadow-sm hover:shadow-md active:scale-95"
-                    >
-                      <svg className="w-5 h-5 text-slate-400 group-hover/btn:text-blue-500 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 15l7-7 7 7" />
-                      </svg>
-                      {issue.upvotes}
-                    </button>
-                    <span className="text-xs font-semibold text-slate-400 uppercase tracking-widest bg-slate-50 px-2 py-1 rounded">Read Only</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Sticky Bottom "Report an Issue" Button */}
-      <div className="fixed bottom-10 left-0 right-0 z-30 flex justify-center px-4 pointer-events-none">
-        <button 
-          onClick={handleAuthAction}
-          className="pointer-events-auto group relative inline-flex items-center justify-center gap-3 bg-blue-600 hover:bg-blue-700 text-white px-8 py-4 rounded-full font-bold text-lg tracking-wide transition-all duration-300 transform hover:-translate-y-1 active:scale-95 shadow-[0_10px_40px_-10px_rgba(37,99,235,0.7)] hover:shadow-[0_20px_50px_-10px_rgba(37,99,235,0.8)] overflow-hidden"
-        >
-          <div className="absolute inset-0 bg-gradient-to-r from-blue-400 to-blue-600 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-          <svg className="w-6 h-6 relative z-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
-          </svg>
-          <span className="relative z-10">Report an Issue</span>
-        </button>
-      </div>
-
-      {/* Login Modal Overlay */}
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
-          <div 
-            className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm transition-opacity"
-            onClick={() => setIsModalOpen(false)}
-          />
-          
-          <div className="relative bg-white rounded-[2rem] shadow-2xl w-full max-w-md overflow-hidden transform transition-all border border-white/20">
-            {/* Modal Header & Close */}
-            <div className="absolute top-0 right-0 p-4">
-              <button 
-                onClick={() => setIsModalOpen(false)}
-                className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-slate-200"
-              >
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
-            </div>
-            
-            <div className="p-8 sm:p-10 text-center">
-              <div className="w-20 h-20 bg-blue-50 rounded-full flex items-center justify-center mx-auto mb-6 shadow-inner">
-                <svg className="w-10 h-10 text-blue-600" fill="currentColor" viewBox="0 0 20 20">
-                  <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm-1-11a1 1 0 112 0v2h2a1 1 0 110 2h-2v2a1 1 0 11-2 0v-2H7a1 1 0 110-2h2V7z" clipRule="evenodd" />
-                </svg>
-              </div>
-              
-              <h3 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-4 tracking-tight leading-tight">
-                Join CivicPost to make a difference in your city.
-              </h3>
-              
-              <div className="w-12 h-1 bg-blue-500 mx-auto rounded-full mb-6" />
-              
-              <div className="space-y-4 w-full mb-6 text-left">
-                <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-1.5 ml-1">Email Address</label>
-                  <input 
-                    type="email" 
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="citizen@example.com"
-                    className="w-full bg-slate-50 border border-slate-200 px-4 py-3.5 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition-all font-medium text-slate-900 placeholder-slate-400"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-1.5 ml-1">Password</label>
-                  <input 
-                    type="password" 
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••••"
-                    className="w-full bg-slate-50 border border-slate-200 px-4 py-3.5 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition-all font-medium text-slate-900 placeholder-slate-400"
-                  />
-                </div>
-              </div>
-              
-              <div className="space-y-4 w-full">
-                <button 
-                  onClick={handleCitizenLogin}
-                  disabled={isLoading}
-                  className="w-full py-4 px-6 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-bold text-lg rounded-2xl shadow-[0_8px_20px_-6px_rgba(37,99,235,0.5)] hover:shadow-[0_12px_25px_-6px_rgba(37,99,235,0.6)] disabled:shadow-none transition-all transform hover:-translate-y-0.5 active:scale-95 disabled:active:scale-100 disabled:hover:translate-y-0 flex justify-center items-center gap-2"
-                >
-                  {isLoading ? (
-                    <><svg className="animate-spin h-5 w-5 text-white" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> Loading...</>
-                  ) : "Citizen Sign Up & Login"}
-                </button>
-                <button 
-                  onClick={handleAuthorityLogin}
-                  disabled={isLoading}
-                  className="w-full py-4 px-6 bg-white border-2 border-slate-200 hover:border-blue-200 hover:bg-blue-50 disabled:border-slate-100 disabled:text-slate-400 text-slate-700 hover:text-blue-700 font-bold text-lg rounded-2xl transition-all active:scale-95 disabled:active:scale-100 disabled:hover:bg-white"
-                >
-                  {isLoading ? "Please Wait..." : "Authority Login"}
-                </button>
-                
-                {authError && (
-                  <div className="mt-4 p-3 bg-red-50 border border-red-200 text-red-600 text-sm font-semibold rounded-xl text-center">
-                    {authError}
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
+    <div className="min-h-screen bg-slate-50 font-sans pb-24 md:pb-8">
+      {userRole === 'authority' && (
+        <div className="w-full bg-slate-900 text-slate-100 py-2 text-center text-xs font-bold tracking-wide shadow-md z-50 relative">
+          🛡️ Browsing Public Feed as Verified Authority
         </div>
       )}
-    </main>
+      <main className="max-w-xl mx-auto w-full pt-6 px-0 sm:px-4 flex flex-col gap-6">
+
+        {/* Mobile Header */}
+        <div className="px-4 mb-2 flex items-center justify-between">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            Civic<span className="text-blue-600">Post</span>
+            {userRole === 'authority' && <span className="text-slate-400 font-medium ml-1.5 text-[22px]">| Official</span>}
+          </h1>
+
+          {/* Dynamic Login/Logout Button for the Header */}
+          {!userId ? (
+            <button
+              onClick={() => router.push('/login')}
+              className="text-sm font-semibold text-blue-600 bg-blue-50 px-4 py-2 rounded-full hover:bg-blue-100 transition"
+            >
+              Log in
+            </button>
+          ) : (
+            <div className="flex items-center gap-3">
+              {/* VIP Door */}
+              {userRole === 'authority' && (
+                <button
+                  onClick={() => router.push('/admin')}
+                  className="text-xs sm:text-sm font-bold text-slate-300 bg-slate-900 border border-slate-700 px-4 py-2 rounded-full hover:bg-slate-800 transition shadow-lg flex items-center gap-1.5"
+                >
+                  <svg className="w-3.5 h-3.5 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
+                  Command Center
+                </button>
+              )}
+              
+              <button
+                onClick={() => router.push('/create')}
+                className="text-sm font-semibold text-white bg-blue-600 px-4 py-2 rounded-full hover:bg-blue-700 transition"
+              >
+                + Post
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Main Feed Container */}
+        {loading ? (
+          <div className="flex flex-col items-center justify-center py-32 space-y-4">
+            <div className="w-10 h-10 border-4 border-slate-200 border-t-blue-600 rounded-full animate-spin"></div>
+          </div>
+        ) : posts.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-20 text-center px-4">
+            <div className="w-20 h-20 bg-white border border-slate-200 rounded-full flex items-center justify-center mb-6 shadow-sm">
+              <svg className="w-10 h-10 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" /></svg>
+            </div>
+            <h3 className="text-xl font-bold text-slate-800 mb-2">Welcome to CivicPost</h3>
+            <p className="text-slate-500 font-medium max-w-sm leading-relaxed">Your feed is currently empty. Be the first to report an issue in your community!</p>
+          </div>
+        ) : (
+          posts.map((post) => {
+            const likesCount = post.likes?.length || 0;
+            const hasLiked = post.likes?.some(l => l.user_id === userId) || false;
+            const commentsCount = 0;
+            const username = post.profiles?.username || 'civic_citizen';
+            const avatarUrl = post.profiles?.avatar_url || null;
+
+            return (
+              <article key={post.id} className="bg-white border-y sm:border sm:rounded-[24px] border-slate-200 shadow-sm overflow-hidden flex flex-col">
+
+                {/* Header: User Info */}
+                <div className="flex items-center justify-between p-4 px-5">
+                  <div className="flex items-center gap-3 cursor-pointer">
+                    <div className="w-11 h-11 bg-gradient-to-tr from-blue-500 to-teal-400 rounded-full p-[2.5px]">
+                      <div className="w-full h-full bg-white rounded-full flex items-center justify-center overflow-hidden">
+                        {avatarUrl ? (
+                          <img src={avatarUrl} alt={username} className="w-full h-full object-cover" />
+                        ) : (
+                          <span className="font-bold text-slate-800 text-sm uppercase">{username.substring(0, 2)}</span>
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex flex-col">
+                      <span className="font-bold text-slate-900 text-sm tracking-tight flex items-center gap-1">
+                        {username}
+                        {post.profiles?.role === 'authority' && <VerifiedBadge />}
+                      </span>
+                      <span className="text-xs text-slate-500 font-medium">
+                        {post.lat && post.lng ? (
+                          <span className="flex items-center gap-1">
+                            <svg className="w-3 h-3 text-red-500" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clipRule="evenodd" /></svg>
+                            Location attached
+                          </span>
+                        ) : (
+                          'Local Community'
+                        )}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Body: Content */}
+                <div className="px-5 pb-3 pt-1">
+                  <p className="text-slate-900 text-[15px] leading-relaxed whitespace-pre-wrap font-medium">
+                    {post.content}
+                  </p>
+                  
+                  {post.image_url && (
+                    <div className="mt-3 rounded-xl overflow-hidden border border-slate-100 bg-slate-50">
+                      <img src={post.image_url} alt="Post Attachment" className="w-full h-auto object-cover max-h-[500px]" />
+                    </div>
+                  )}
+                </div>
+
+                {/* Action Bar */}
+                <div className="px-5 py-3 border-t border-slate-50 flex items-center justify-between">
+                  <div className="flex items-center gap-5">
+                    {/* Like Button */}
+                    <button onClick={() => handleLikeToggle(post.id)} className="flex items-center gap-2 group">
+                      <svg className={`w-7 h-7 transition-colors active:scale-95 ${hasLiked ? 'text-red-500 fill-red-500' : 'text-slate-800 group-hover:text-red-500'}`} fill={hasLiked ? "currentColor" : "none"} stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" /></svg>
+                      {likesCount > 0 && <span className={`font-bold text-sm ${hasLiked ? 'text-red-500' : 'text-slate-800'}`}>{likesCount}</span>}
+                    </button>
+                    {/* Comment Button */}
+                    <button onClick={() => router.push(`/post/${post.id}`)} className="flex items-center gap-2 group">
+                      <svg className="w-7 h-7 text-slate-800 group-hover:text-blue-500 transition-colors active:scale-95 transform -scale-x-100" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" /></svg>
+                      {commentsCount > 0 && <span className="font-bold text-sm text-slate-800">{commentsCount}</span>}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Footer Time */}
+                <div className="px-5 pb-4">
+                  <span className="text-[11px] font-bold tracking-wider uppercase text-slate-400">
+                    {post.created_at ? new Date(post.created_at).toLocaleDateString(undefined, { month: 'long', day: 'numeric' }) : 'TODAY'}
+                  </span>
+                </div>
+
+              </article>
+            );
+          })
+        )}
+      </main>
+    </div>
   );
 }
