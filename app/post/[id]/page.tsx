@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { supabase } from '../../../lib/supabase';
 import VerifiedBadge from '../../../components/VerifiedBadge';
+import { Heart } from 'lucide-react';
 
 interface PostData {
   id: string;
@@ -236,10 +237,9 @@ export default function PostDetailView() {
            )}
         </div>
 
-        {/* Action Bar */}
         <div className="px-6 py-4 border-y border-slate-100 flex items-center gap-6">
            <button onClick={handleLikeToggle} className="flex items-center gap-2 group flex-1 justify-center py-2 rounded-xl hover:bg-slate-50 transition-colors">
-              <svg className={`w-6 h-6 transition-colors active:scale-95 ${post.likes?.some(l => l.user_id === currentUser?.id) ? 'text-red-500 fill-red-500' : 'text-slate-500 group-hover:text-red-500'}`} fill={post.likes?.some(l => l.user_id === currentUser?.id) ? "currentColor" : "none"} stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" /></svg>
+              <Heart className={`w-6 h-6 transition-colors active:scale-95 ${post.likes?.some(l => l.user_id === currentUser?.id) ? 'text-red-500 fill-red-500' : 'text-slate-500 group-hover:text-red-500'}`} fill={post.likes?.some(l => l.user_id === currentUser?.id) ? "currentColor" : "none"} strokeWidth={2} />
               <span className={`font-bold ${post.likes?.some(l => l.user_id === currentUser?.id) ? 'text-red-500' : 'text-slate-600 group-hover:text-red-500'}`}>
                 {post.likes && post.likes.length > 0 ? `${post.likes.length} Upvote${post.likes.length !== 1 ? 's' : ''}` : 'Upvote'}
               </span>
