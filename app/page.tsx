@@ -66,7 +66,7 @@ export default function CivicSocialFeed() {
           likes: likesData ? likesData.filter(l => l.post_id === post.id).map(l => ({ user_id: l.user_id })) : []
         }));
         
-        setPosts(stitchedPosts as any as Post[]);
+        setPosts(stitchedPosts as unknown as Post[]);
       }
 
       // Stop loading spinner once we have the initial payload
@@ -105,7 +105,7 @@ export default function CivicSocialFeed() {
             .single();
             
           if (newPost && isMounted) {
-            setPosts((prev) => [{ ...newPost, likes: [] } as any as Post, ...prev]);
+            setPosts((prev) => [{ ...newPost, likes: [] } as unknown as Post, ...prev]);
           }
         }
       )

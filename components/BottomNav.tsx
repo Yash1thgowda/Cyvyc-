@@ -46,7 +46,7 @@ export default function BottomNav() {
       </nav>
 
       {/* Desktop Side Nav */}
-      <nav className="hidden md:flex fixed top-0 left-0 h-screen w-20 xl:w-64 bg-white border-r border-slate-200 flex-col items-center xl:items-start py-8 px-4 z-50">
+      <nav className="hidden md:flex fixed top-0 left-0 h-screen w-20 xl:w-64 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex-col items-center xl:items-start py-8 px-4 z-50">
         <div className="text-xl font-bold text-slate-900 mb-10 xl:px-4 flex items-center gap-2 cursor-pointer hover:opacity-80 pb-6" onClick={() => router.push('/')}>
           <div className="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center shrink-0">
              <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>

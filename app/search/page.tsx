@@ -82,7 +82,7 @@ export default function UniversalSearchRoute() {
           likes: likesData ? likesData.filter(l => l.post_id === post.id).map(l => ({ user_id: l.user_id })) : []
         }));
         
-        setPosts(stitchedPosts as any as Post[]);
+        setPosts(stitchedPosts as unknown as Post[]);
       }
 
       if (isMounted) setLoading(false);
