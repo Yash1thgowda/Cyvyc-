@@ -8,8 +8,9 @@ import { Heart } from 'lucide-react';
 
 interface PostData {
   id: string;
-  status?: 'pending' | 'in_progress' | 'resolved';
+  status?: 'pending' | 'pending_start' | 'in_progress' | 'pending_resolution' | 'resolved';
   content: string;
+  user_id: string;
   image_url?: string;
   created_at: string;
   lat?: number;
@@ -38,6 +39,8 @@ const getStatusBadge = (status?: string) => {
   switch(status) {
     case 'resolved': return <span className="bg-green-100 text-green-700 text-[11px] font-bold px-2.5 py-0.5 rounded-full uppercase whitespace-nowrap ml-auto">Resolved</span>;
     case 'in_progress': return <span className="bg-blue-100 text-blue-700 text-[11px] font-bold px-2.5 py-0.5 rounded-full uppercase whitespace-nowrap ml-auto">In Progress</span>;
+    case 'pending_start': return <span className="bg-indigo-100 text-indigo-700 text-[11px] font-bold px-2.5 py-0.5 rounded-full uppercase whitespace-nowrap ml-auto">Verify Start</span>;
+    case 'pending_resolution': return <span className="bg-purple-100 text-purple-700 text-[11px] font-bold px-2.5 py-0.5 rounded-full uppercase whitespace-nowrap ml-auto">Verify Close</span>;
     default: return <span className="bg-amber-100 text-amber-700 text-[11px] font-bold px-2.5 py-0.5 rounded-full uppercase whitespace-nowrap ml-auto">Pending</span>;
   }
 };
@@ -139,7 +142,12 @@ export default function PostDetailView() {
   };
 
   const handleStatusChange = async (newStatus: string) => {
-    if (!post || currentUser?.role !== 'authority') return;
+    if (!post) return;
+    
+    // Ensure the user is either an authority or the author of the post
+    if (currentUser?.role !== 'authority' && currentUser?.id !== post.user_id) {
+       return;
+    }
 
     // Optimistically update UI
     setPost(prev => prev ? { ...prev, status: newStatus as any } : null);
@@ -220,6 +228,8 @@ export default function PostDetailView() {
            <span className="text-slate-900 font-extrabold tracking-tight">Issue Report Viewer</span>
            <div className="w-16"></div>
         </div>
+        
+        <div className="bg-red-100 text-red-500 p-2 font-bold text-center text-xs">DEBUG -&gt; Role: {currentUser?.role || 'undefined'} | Status: {post.status || 'undefined'}</div>
 
         {/* Content Body */}
         <div className="p-6">
@@ -267,28 +277,100 @@ export default function PostDetailView() {
         </div>
 
         {/* Authority Management Panel */}
-        {currentUser?.role === 'authority' && (
+        {currentUser?.role === 'authority' && (post.status === 'pending' || !post.status || post.status === 'in_progress') && (
            <div className="px-6 pb-4">
               <div className="bg-slate-50 border border-slate-200 p-4 rounded-xl shadow-sm">
-                 <h4 className="text-sm font-bold text-slate-800 mb-3 tracking-tight">Management Panel</h4>
+                 <h4 className="text-sm font-bold text-slate-800 mb-3 tracking-tight">Authority Management</h4>
+                 <div className="flex items-center gap-3">
+                    {(post.status === 'pending' || !post.status) && (
+                      <button 
+                        onClick={() => handleStatusChange('pending_start')}
+                        className={`flex-1 py-2 px-3 text-xs md:text-sm font-bold rounded-lg border transition-colors bg-indigo-100 border-indigo-300 text-indigo-800 hover:bg-indigo-200`}
+                      >
+                        Request to Start Work
+                      </button>
+                    )}
+                    {post.status === 'in_progress' && (
+                      <button 
+                        onClick={() => handleStatusChange('pending_resolution')}
+                        className={`flex-1 py-2 px-3 text-xs md:text-sm font-bold rounded-lg border transition-colors bg-purple-100 border-purple-300 text-purple-800 hover:bg-purple-200`}
+                      >
+                        Request Resolution
+                      </button>
+                    )}
+                 </div>
+              </div>
+           </div>
+        )}
+
+        {/* Citizen Verification Panel (Phase 1) */}
+        {post.status === 'pending_start' && currentUser?.id === post.user_id && (
+           <div className="px-6 pb-4">
+              <div className="bg-indigo-50 border border-indigo-200 p-4 rounded-xl shadow-sm">
+                 <h4 className="text-sm font-bold text-indigo-900 mb-2 tracking-tight">Approve Work Start</h4>
+                 <p className="text-xs text-indigo-700 mb-4">An authority has requested to begin work on your issue. Please approve or reject this request.</p>
                  <div className="flex items-center gap-3">
                     <button 
-                      onClick={() => handleStatusChange('pending')}
-                      className={`flex-1 py-2 px-3 text-xs md:text-sm font-bold rounded-lg border transition-colors ${post.status === 'pending' || !post.status ? 'bg-amber-100 border-amber-300 text-amber-800' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100'}`}
+                      onClick={() => handleStatusChange('in_progress')}
+                      className="flex-1 py-2 px-3 text-sm font-bold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition-colors shadow-sm"
                     >
-                      Mark Pending
+                      Approve Work Start
                     </button>
                     <button 
-                      onClick={() => handleStatusChange('in_progress')}
-                      className={`flex-1 py-2 px-3 text-xs md:text-sm font-bold rounded-lg border transition-colors ${post.status === 'in_progress' ? 'bg-blue-100 border-blue-300 text-blue-800' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100'}`}
+                      onClick={async () => {
+                        const reason = prompt("Please provide a reason for rejecting this request:");
+                        if (reason) {
+                          const { data: insertedComment } = await supabase
+                            .from('comments')
+                            .insert([{ post_id: id, user_id: currentUser.id, content: `[Rejected Start Request]: ${reason}` }])
+                            .select('*, profiles!comments_user_id_fkey(username, avatar_url, role)')
+                            .single();
+                          if (insertedComment) {
+                             setComments(prev => [...prev, insertedComment as any as CommentData]);
+                          }
+                          handleStatusChange('pending');
+                        }
+                      }}
+                      className="flex-1 py-2 px-3 text-sm font-bold rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors shadow-sm"
                     >
-                      Mark In-Progress
+                      Reject
                     </button>
+                 </div>
+              </div>
+           </div>
+        )}
+
+        {/* Citizen Verification Panel (Phase 2) */}
+        {post.status === 'pending_resolution' && currentUser?.id === post.user_id && (
+           <div className="px-6 pb-4">
+              <div className="bg-purple-50 border border-purple-200 p-4 rounded-xl shadow-sm">
+                 <h4 className="text-sm font-bold text-purple-900 mb-2 tracking-tight">Resolution Verification</h4>
+                 <p className="text-xs text-purple-700 mb-4">An authority has marked this issue as resolved. Please verify and close the issue, or dispute it if further action is needed.</p>
+                 <div className="flex items-center gap-3">
                     <button 
                       onClick={() => handleStatusChange('resolved')}
-                      className={`flex-1 py-2 px-3 text-xs md:text-sm font-bold rounded-lg border transition-colors ${post.status === 'resolved' ? 'bg-green-100 border-green-300 text-green-800' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100'}`}
+                      className="flex-1 py-2 px-3 text-sm font-bold rounded-lg bg-green-600 text-white hover:bg-green-700 transition-colors shadow-sm"
                     >
-                      Mark Resolved
+                      Verify & Resolve
+                    </button>
+                    <button 
+                      onClick={async () => {
+                        const reason = prompt("Please provide a reason for disputing the resolution:");
+                        if (reason) {
+                          const { data: insertedComment } = await supabase
+                            .from('comments')
+                            .insert([{ post_id: id, user_id: currentUser.id, content: `[Dispute Reason]: ${reason}` }])
+                            .select('*, profiles!comments_user_id_fkey(username, avatar_url, role)')
+                            .single();
+                          if (insertedComment) {
+                             setComments(prev => [...prev, insertedComment as any as CommentData]);
+                          }
+                          handleStatusChange('in_progress');
+                        }
+                      }}
+                      className="flex-1 py-2 px-3 text-sm font-bold rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition-colors shadow-sm"
+                    >
+                      Dispute
                     </button>
                  </div>
               </div>

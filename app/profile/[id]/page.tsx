@@ -11,7 +11,7 @@ interface Post {
   id: string;
   image_url?: string;
   content: string;
-  status?: 'pending' | 'in_progress' | 'resolved';
+  status?: 'pending' | 'pending_start' | 'in_progress' | 'pending_resolution' | 'resolved';
   created_at: string;
   lat?: number;
   lng?: number;

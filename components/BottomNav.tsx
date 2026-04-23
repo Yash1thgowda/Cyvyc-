@@ -46,8 +46,8 @@ export default function BottomNav() {
       </nav>
 
       {/* Desktop Side Nav */}
-      <nav className="hidden md:flex fixed top-0 left-0 h-screen w-20 xl:w-64 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex-col items-center xl:items-start py-8 px-4 z-50">
-        <div className="text-xl font-bold text-slate-900 mb-10 xl:px-4 flex items-center gap-2 cursor-pointer hover:opacity-80 pb-6" onClick={() => router.push('/')}>
+      <nav className="hidden md:flex fixed top-0 left-0 h-screen w-20 xl:w-64 bg-white dark:bg-slate-950 border-r border-slate-200 dark:border-slate-800 flex-col items-center xl:items-start py-8 px-4 z-50">
+        <div className="text-xl font-bold text-slate-900 dark:text-white mb-10 xl:px-4 flex items-center gap-2 cursor-pointer hover:opacity-80 pb-6" onClick={() => router.push('/')}>
           <div className="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center shrink-0">
              <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
           </div>
@@ -55,19 +55,19 @@ export default function BottomNav() {
         </div>
         
         <div className="flex flex-col gap-6 w-full">
-          <button onClick={() => router.push('/')} className={`group flex items-center gap-4 xl:px-4 py-3 rounded-full hover:bg-slate-100 transition-colors w-full justify-center xl:justify-start ${pathname === '/' ? 'font-bold' : 'font-medium text-slate-700'}`}>
+          <button onClick={() => router.push('/')} className={`group flex items-center gap-4 xl:px-4 py-3 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors w-full justify-center xl:justify-start ${pathname === '/' ? 'font-bold text-slate-900 dark:text-white' : 'font-medium text-slate-700 dark:text-slate-300'}`}>
             <svg className="w-7 h-7 shrink-0" fill={pathname === '/' ? 'currentColor' : 'none'} stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={pathname === '/' ? 0 : 2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
             <span className="hidden xl:inline text-lg">Home</span>
           </button>
-          <button onClick={() => router.push('/search')} className={`group flex items-center gap-4 xl:px-4 py-3 rounded-full hover:bg-slate-100 transition-colors w-full justify-center xl:justify-start ${pathname === '/search' ? 'font-bold' : 'font-medium text-slate-700'}`}>
+          <button onClick={() => router.push('/search')} className={`group flex items-center gap-4 xl:px-4 py-3 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors w-full justify-center xl:justify-start ${pathname === '/search' ? 'font-bold text-slate-900 dark:text-white' : 'font-medium text-slate-700 dark:text-slate-300'}`}>
             <svg className="w-7 h-7 shrink-0 group-hover:scale-105 transition-transform" fill={pathname === '/search' ? 'currentColor' : 'none'} stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={pathname === '/search' ? 0 : 2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
             <span className="hidden xl:inline text-lg">Search</span>
           </button>
-          <button onClick={() => router.push('/create')} className="group flex items-center gap-4 xl:px-4 py-3 rounded-full hover:bg-slate-100 transition-colors w-full justify-center xl:justify-start font-medium text-slate-700">
+          <button onClick={() => router.push('/create')} className="group flex items-center gap-4 xl:px-4 py-3 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors w-full justify-center xl:justify-start font-medium text-slate-700 dark:text-slate-300">
             <svg className="w-7 h-7 shrink-0 group-hover:scale-105 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4"/></svg>
             <span className="hidden xl:inline text-lg">Create Post</span>
           </button>
-          <button onClick={() => router.push('/profile')} className={`group flex items-center gap-4 xl:px-4 py-3 rounded-full hover:bg-slate-100 transition-colors w-full justify-center xl:justify-start ${pathname === '/profile' ? 'font-bold' : 'font-medium text-slate-700'}`}>
+          <button onClick={() => router.push('/profile')} className={`group flex items-center gap-4 xl:px-4 py-3 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors w-full justify-center xl:justify-start ${pathname === '/profile' ? 'font-bold text-slate-900 dark:text-white' : 'font-medium text-slate-700 dark:text-slate-300'}`}>
             <svg className="w-7 h-7 shrink-0" fill={pathname === '/profile' ? 'currentColor' : 'none'} stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={pathname === '/profile' ? 0 : 2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
             <span className="hidden xl:inline text-lg">Profile</span>
           </button>

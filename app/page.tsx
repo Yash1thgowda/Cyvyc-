@@ -9,7 +9,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 
 interface Post {
   id: string;
-  status?: 'pending' | 'in_progress' | 'resolved';
+  status?: 'pending' | 'pending_start' | 'in_progress' | 'pending_resolution' | 'resolved';
   content: string;
   created_at: string;
   user_id: string;
@@ -29,6 +29,8 @@ const getStatusBadge = (status?: string) => {
   switch(status) {
     case 'resolved': return <span className="bg-green-100 text-green-700 text-[11px] font-bold px-2.5 py-0.5 rounded-full uppercase whitespace-nowrap">Resolved</span>;
     case 'in_progress': return <span className="bg-blue-100 text-blue-700 text-[11px] font-bold px-2.5 py-0.5 rounded-full uppercase whitespace-nowrap">In Progress</span>;
+    case 'pending_start': return <span className="bg-indigo-100 text-indigo-700 text-[11px] font-bold px-2.5 py-0.5 rounded-full uppercase whitespace-nowrap">Verify Start</span>;
+    case 'pending_resolution': return <span className="bg-purple-100 text-purple-700 text-[11px] font-bold px-2.5 py-0.5 rounded-full uppercase whitespace-nowrap">Verify Close</span>;
     default: return <span className="bg-amber-100 text-amber-700 text-[11px] font-bold px-2.5 py-0.5 rounded-full uppercase whitespace-nowrap">Pending</span>;
   }
 };
@@ -189,7 +191,7 @@ export default function CivicSocialFeed() {
       initial={{ opacity: 0, y: 15 }} 
       animate={{ opacity: 1, y: 0 }} 
       transition={{ duration: 0.4 }}
-      className="min-h-screen bg-slate-50 font-sans pb-24 md:pb-8"
+      className="min-h-screen bg-slate-50 dark:bg-slate-950 font-sans pb-24 md:pb-8"
     >
       {userRole === 'authority' && (
         <div className="w-full bg-slate-900 text-slate-100 py-2 text-center text-xs font-bold tracking-wide shadow-md z-50 relative">
@@ -296,7 +298,7 @@ export default function CivicSocialFeed() {
                       <span className="text-xs text-slate-500 font-medium">
                         {post.lat && post.lng ? (
                           <span className="flex items-center gap-1">
-                            <svg className="w-3 h-3 text-red-500" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clipRule="evenodd" /></svg>
+                            <svg className="w-3 h-3 text-red-500 drop-shadow-md" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clipRule="evenodd" /></svg>
                             Location attached
                           </span>
                         ) : (
