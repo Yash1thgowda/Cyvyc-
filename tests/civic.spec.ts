@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('CivicPost Universal Search Engine', () => {
+test.describe('Cyvyc Universal Search Engine', () => {
   test('Should mount discovery matrix arrays seamlessly', async ({ page }) => {
     await page.goto('/search');
 

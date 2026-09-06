@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('CivicPost Authentication Map', () => {
+test.describe('Cyvyc Authentication Map', () => {
   test('Should render Login interface natively and verify physical ecosystems', async ({ page }) => {
     await page.goto('/login');
 

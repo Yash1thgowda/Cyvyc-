@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "CivicPost",
+  title: "Cyvyc",
   description: "A civic social network",
 };
 

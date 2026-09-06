@@ -52,7 +52,7 @@ export default function BottomNav() {
             <div className="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center shrink-0">
                <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
             </div>
-            <span className="hidden xl:inline text-2xl tracking-tight">Civic<span className="text-blue-600">Post</span></span>
+            <span className="hidden xl:inline text-2xl font-bold tracking-tight">Cy<span className="text-blue-600">vyc</span></span>
           </div>
           
           <div className="flex flex-col gap-6 w-full">
@@ -85,7 +85,7 @@ export default function BottomNav() {
               <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(135 12 12)" />
             </svg>
           </div>
-          <span className="hidden xl:block text-[11px] font-semibold text-slate-500 tracking-widest uppercase">CivicPost © 2026</span>
+          <span className="hidden xl:block text-[11px] font-semibold text-slate-500 tracking-widest uppercase">Cyvyc © 2026</span>
         </div>
       </nav>
     </>

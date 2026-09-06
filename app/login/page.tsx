@@ -130,7 +130,7 @@ export default function LoginPage() {
           <p className="text-slate-500 font-medium">
             {isAuthorityMode 
               ? 'Secure access for municipal officials.' 
-              : (isLoginMode ? 'Log in to your CivicPost account.' : 'Join CivicPost and make a difference.')}
+              : (isLoginMode ? 'Log in to your Cyvyc account.' : 'Join Cyvyc and make a difference.')}
           </p>
           <div className="w-12 h-1 bg-blue-500 mx-auto rounded-full mt-4 shadow-sm" />
         </div>

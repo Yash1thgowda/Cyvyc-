@@ -90,7 +90,7 @@ export default function CommandCenter() {
             </div>
             <div className="flex flex-col">
               <span className="text-[10px] font-bold tracking-[0.25em] text-blue-400 uppercase leading-tight">System Access</span>
-              <h1 className="text-sm font-extrabold text-slate-100 tracking-tight leading-tight">CivicPost<br/>Command Center</h1>
+              <h1 className="text-sm font-extrabold text-slate-100 tracking-tight leading-tight">Cyvyc<br/>Command Center</h1>
             </div>
           </div>
 
